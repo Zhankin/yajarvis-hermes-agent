@@ -55,8 +55,8 @@ def local_address():
 
 def build(source, work):
     rust = source / "jarvis/core/src/chatgpt.rs"
-    if not rust.is_file() or "fn plugin(" not in rust.read_text(encoding="utf-8"):
-        raise SystemExit("Expected a YaJarvis checkout with the Brain plugin patch.")
+    if not rust.is_file() or "live_poll" not in rust.read_text(encoding="utf-8"):
+        raise SystemExit("Expected a YaJarvis checkout with GPT-Live plugin polling.")
     if not (source / "build/ui/panel/index.html").is_file():
         raise SystemExit("Build the YaJarvis panel first (build/ui/panel/index.html).")
     ignored = shutil.ignore_patterns(".env*", ".git", "node_modules", "target", "__pycache__")
@@ -142,7 +142,7 @@ class Fixture(BaseHTTPRequestHandler):
             answer = self.server.memory[session] = "Бирюзовый."
         elif question in ("Повтори.", "Напомни цвет."):
             answer = self.server.memory.get(session, "Цвет не задан.")
-        elif question == "Подумай.":
+        elif question == "Когда начинается фестиваль?":
             time.sleep(1.2)
             answer = "Вот и ответ."
         else:
@@ -197,12 +197,12 @@ def exercise(binary, home, peer):
                                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=35)
             if result.returncode or b"1 passed" not in result.stdout:
                 raise SystemExit(f"Native test failed after {len(fake.posts)} upstream turns.")
-    assert [row[2] for row in fake.posts] == ["Выбери цвет.", "Повтори.", "Напомни цвет.", "Подумай."]
+    assert [row[2] for row in fake.posts] == ["Выбери цвет.", "Повтори.", "Напомни цвет.", "Когда начинается фестиваль?"]
     assert len({rid for _, rid, _ in fake.posts}) == 4
     assert fake.posts[0][0] == fake.posts[1][0] != fake.posts[2][0] == fake.posts[3][0]
     assert fake.checks == [0, 0, 1, 2, 3, 4]
     print("PASS: native YaJarvis Host and Brain, Lua, VoiceServer, HermesClient, fixture API. "
-          "Four turns, two sessions, reset, delayed retrieval, scope and authentication.")
+          "Four turns, two sessions, reset, split question, automatic retrieval, scope and authentication.")
 
 
 def main():

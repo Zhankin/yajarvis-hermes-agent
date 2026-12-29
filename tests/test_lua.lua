@@ -79,20 +79,24 @@ end
 local function action(id)
   return safe(plugin.panel_action({action = id, step = "", value = ""}).message)
 end
-local function sent(route)
+local function sent(route, ticket)
   local call = assert(calls[#calls])
   assert(call.url == jarvis.settings.bridge_url .. "/v1/" .. route)
   local opts = call.opts
   assert(opts.method == "POST" and type(opts.body) == "string")
   assert(keys(opts.headers) == 2 and opts.headers["Content-Type"] == "application/json")
   assert(opts.headers.Authorization == "Bearer " .. jarvis.settings.station_token)
-  assert(opts.timeout_ms == (route == "turn" and 16000 or 6000))
-  if route ~= "turn" then
+  assert(opts.timeout_ms == ((route == "turn" or ticket) and 16000 or 6000))
+  if route ~= "turn" and not ticket then
     assert(opts.body == "{}")
     return
   end
   assert(opts.body == "mock-wire-body-" .. #encoded)
   local v = encoded[#encoded]
+  if ticket then
+    assert(route == "result" and keys(v) == 1 and v.request_id == ticket)
+    return
+  end
   assert(keys(v) == 2 and type(v.text) == "string")
   assert(type(v.request_id) == "string" and #v.request_id >= 16 and #v.request_id <= 80)
   assert(v.request_id:match("^[a-zA-Z0-9_%-]+$"))
@@ -158,6 +162,69 @@ assert(chat("Помоги"):find("Готово"))
 sent("turn")
 assert(chat("Готово?"):find("Готово"))
 sent("result")
+
+-- Only hosts that opt into polling receive a ticket. A ticket can belong to
+-- a previously started task when the current phrase is a continuation.
+local function live(text)
+  return plugin.chat({live_poll = true, messages = {{role = "user", content = text}}})
+end
+local function poll(id)
+  return plugin.chat({live_poll = true, poll_id = id})
+end
+do
+  local id = "demo-ticket_1234"
+  assert(#id == 16)
+  assert(safe(live("Вопрос")):find("Готово")) -- older bridge
+  sent("turn")
+  reply({status = "pending", request_id = id, text = private}, 202)
+  assert(chat("Вопрос"):find("Готово")) -- older core
+  sent("turn")
+  local function pending(v)
+    assert(type(v) == "table" and keys(v) == 2 and v.pending_id == id)
+    assert(safe(v.text):find("Готово") and not v.text:find(id, 1, true))
+  end
+  pending(live("Вопрос"))
+  assert(sent("turn").request_id ~= id)
+  pending(live("Готово?"))
+  sent("result")
+  pending(poll(id))
+  sent("result", id)
+  reply({status = "done", text = "Ответ получен."})
+  assert(poll(id) == "Ответ получен.")
+  sent("result", id)
+  reply({status = "empty"})
+  assert(safe(poll(id)):find("Пока нет"))
+  reply({status = "done", text = "Служебный " .. id})
+  assert(safe(poll(id)):find("прочитать"))
+  reply({status = "pending", request_id = id .. "X"}, 202)
+  assert(safe(poll(id)):find("прочитать"))
+  reply({status = "pending", request_id = id}, 200)
+  assert(safe(live("Вопрос")):find("прочитать"))
+  reply({status = "pending", request_id = token}, 202)
+  assert(safe(live("Вопрос")):find("прочитать"))
+  reply({status = "done", text = private}, 202)
+  assert(safe(poll(id)):find("прочитать"))
+  reply({status = "done", request_id = id .. "X", text = private})
+  assert(safe(poll(id)):find("прочитать"))
+  reply({status = "done", text = private}, 428)
+  assert(safe(poll(id)):find("подтверждение"))
+  local n = #calls
+  safe(plugin.chat({poll_id = id}))
+  safe(plugin.chat({live_poll = "true", poll_id = id}))
+  safe(plugin.chat({live_poll = true, poll_id = id, messages = {{role = "user", content = "Вопрос"}}}))
+  assert(#calls == n)
+  for _, bad in ipairs({false, 1, {}, "", id:sub(2), id .. "/", id .. "я", id .. " ", ("a"):rep(81)}) do
+    n = #calls
+    safe(poll(bad))
+    assert(#calls == n)
+    reply({status = "pending", request_id = bad}, 202)
+    assert(safe(live("Вопрос")):find("прочитать"))
+  end
+  id = ("_9-q"):rep(20)
+  reply({status = "pending", request_id = id}, 202)
+  pending(poll(id))
+  sent("result", id)
+end
 reply({status = "done", text = "Всё хорошо."})
 assert(chat("Готово?") == "Всё хорошо.")
 sent("result")
@@ -495,6 +562,14 @@ reply({status = "done", text = "Есть связь."})
 assert(chat("Тест") == "Есть связь.")
 assert(calls[#calls].url == vps .. "/v1/turn")
 assert(calls[#calls].opts.headers.Authorization == "Bearer " .. paired)
+local vps_ticket = "demo-vps-ticket-01"
+reply({status = "pending", request_id = vps_ticket}, 202)
+assert(live("Вопрос").pending_id == vps_ticket)
+reply({status = "done", text = "Есть ответ."})
+assert(poll(vps_ticket) == "Есть ответ.")
+assert(calls[#calls].url == vps .. "/v1/result")
+assert(calls[#calls].opts.headers.Authorization == "Bearer " .. paired)
+assert(keys(encoded[#encoded]) == 1 and encoded[#encoded].request_id == vps_ticket)
 reply({status = "done", text = "VOICE.EXAMPLE.ORG"})
 assert(chat("Тест"):find("прочитать"))
 for _, status in ipairs({301, 429, 500, 502, 503, 504}) do

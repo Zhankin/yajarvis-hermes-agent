@@ -155,7 +155,7 @@ def _run(data):
     messages = [{"role": "system", "content": prompt}] + data["turn"]
     allow_model()
     # A single text completion, without any tool definitions or execution.
-    response = client.chat.completions.create(model=model, messages=messages, timeout=70)
+    response = client.chat.completions.create(model=model, messages=messages, timeout=data["timeout"])
     if not getattr(response, "choices", None):
         return {"error": "invalid_response"}
     choice = response.choices[0]

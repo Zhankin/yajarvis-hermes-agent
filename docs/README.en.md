@@ -1,6 +1,6 @@
 # Your Hermes Agent on a Yandex Station
 
-[Русский](../README.md) · [Home setup](#lan) · [VPS setup](#vps) · [GPT-Live](#live) · [Download v0.3.0](https://github.com/Zhankin/yajarvis-hermes-agent/releases/tag/v0.3.0)
+[Русский](../README.md) · [Home setup](#lan) · [VPS setup](#vps) · [GPT-Live](#live) · [Download v0.4.0](https://github.com/Zhankin/yajarvis-hermes-agent/releases/tag/v0.4.0)
 
 **[YaJarvis](https://github.com/newfpv/YaJarvis) turns your speaker into a voice interface for the Hermes Agent already running on your computer or VPS.** Choose the Hermes profile you use every day and enter a one-time code on the speaker. Your model, memory and connected services stay with that profile.
 
@@ -12,11 +12,13 @@ Imagine you picked a hotel with Hermes over Telegram yesterday. Today you can as
 
 In `agent` mode, Hermes can recall the hotel from memory or search previous conversations if the profile has access to that history and the search tool. Checking the booking also requires access to email. You decide which capabilities to make available on a shared speaker.
 
-**GPT-Live handles voice. Hermes answers the question.** The screenshots show the desktop and mobile views of the Russian YaJarvis panel. This option requires a build with [PR #448](https://github.com/newfpv/YaJarvis/pull/448). On stock YaJarvis 0.11.8, use the [custom pipeline](#pipeline).
+**GPT-Live handles voice. Hermes answers the question.** The screenshots show the desktop and mobile views of the Russian YaJarvis panel. This option is available starting with [YaJarvis 0.11.9](https://github.com/newfpv/YaJarvis/releases/tag/v0.11.9). On stock YaJarvis 0.11.8, use the [custom pipeline](#pipeline).
+
+**New in 0.4.0.** GPT-Live can wait for Hermes to look up a booking or check your calendar during the same conversation. This requires a YaJarvis build with [plugin polling](https://github.com/newfpv/YaJarvis/pull/471). On stock 0.11.9, say “Check answer”.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/Zhankin/yajarvis-hermes-agent/v0.3.0/docs/screenshots/live-menu.png" width="78%" alt="Desktop YaJarvis panel with Hermes Agent selected for GPT-Live questions">
-  <img src="https://raw.githubusercontent.com/Zhankin/yajarvis-hermes-agent/v0.3.0/docs/screenshots/mobile-menu.png" width="19%" alt="Mobile picker showing Hermes Agent and the built-in ChatGPT model">
+  <img src="https://raw.githubusercontent.com/Zhankin/yajarvis-hermes-agent/v0.4.0/docs/screenshots/live-menu.png" width="78%" alt="Desktop YaJarvis panel with Hermes Agent selected for GPT-Live questions">
+  <img src="https://raw.githubusercontent.com/Zhankin/yajarvis-hermes-agent/v0.4.0/docs/screenshots/mobile-menu.png" width="19%" alt="Mobile picker showing Hermes Agent and the built-in ChatGPT model">
 </p>
 
 ## How it works
@@ -49,12 +51,12 @@ In both modes the provider sees the prompt and may charge for requests. Hermes m
 
 ## Downloads
 
-| Where Hermes runs | Files for [v0.3.0](https://github.com/Zhankin/yajarvis-hermes-agent/releases/tag/v0.3.0) |
+| Where Hermes runs | Files for [v0.4.0](https://github.com/Zhankin/yajarvis-hermes-agent/releases/tag/v0.4.0) |
 | --- | --- |
-| [Home network](#lan) | [Speaker plugin](https://github.com/Zhankin/yajarvis-hermes-agent/releases/download/v0.3.0/jarvis-plugin.zip) and [computer bridge](https://github.com/Zhankin/yajarvis-hermes-agent/releases/download/v0.3.0/hermes-bridge.zip) |
-| [VPS over HTTPS](#vps) | [VPS bridge](https://github.com/Zhankin/yajarvis-hermes-agent/releases/download/v0.3.0/hermes-bridge.zip). Run `prepare-vps` to build a plugin for your domain. |
+| [Home network](#lan) | [Speaker plugin](https://github.com/Zhankin/yajarvis-hermes-agent/releases/download/v0.4.0/jarvis-plugin.zip) and [computer bridge](https://github.com/Zhankin/yajarvis-hermes-agent/releases/download/v0.4.0/hermes-bridge.zip) |
+| [VPS over HTTPS](#vps) | [VPS bridge](https://github.com/Zhankin/yajarvis-hermes-agent/releases/download/v0.4.0/hermes-bridge.zip). Run `prepare-vps` to build a plugin for your domain. |
 
-[SHA256SUMS](https://github.com/Zhankin/yajarvis-hermes-agent/releases/download/v0.3.0/SHA256SUMS) · [All releases](https://github.com/Zhankin/yajarvis-hermes-agent/releases) · [Contributing](CONTRIBUTING.md) · [MIT](../LICENSE)
+[SHA256SUMS](https://github.com/Zhankin/yajarvis-hermes-agent/releases/download/v0.4.0/SHA256SUMS) · [All releases](https://github.com/Zhankin/yajarvis-hermes-agent/releases) · [Contributing](CONTRIBUTING.md) · [MIT](../LICENSE)
 
 <a id="lan"></a>
 ## Home LAN with Hermes Desktop or CLI
@@ -77,7 +79,7 @@ Start with a [compatible speaker](https://docs.neewfpv.com/yajarvis/models/) run
 4. Select the profile, access mode, **Home LAN** and the **computer’s** private IPv4 address reachable from the speaker. To specify a mode up front, use `sh setup.sh setup --mode chat` or `sh setup.sh setup --mode agent`. Review the HTTP warning and confirm. The wizard shows a 12-character code and the chosen TCP port in 8787–8818.
 5. Choose **Hermes Agent → Подключить по коду** (pair by code) and enter the code privately. Spaces and hyphens are optional. It expires after three minutes or five wrong attempts. Wait for the computer to report that the bridge is running, then press **Проверить связь** (check connection). This checks the speaker-to-bridge connection. Test model access with a harmless question.
 
-![The Hermes Agent plugin page with the 12-character pairing field under the action buttons](https://raw.githubusercontent.com/Zhankin/yajarvis-hermes-agent/v0.3.0/docs/screenshots/hermes-pairing.png)
+![The Hermes Agent plugin page with the 12-character pairing field under the action buttons](https://raw.githubusercontent.com/Zhankin/yajarvis-hermes-agent/v0.4.0/docs/screenshots/hermes-pairing.png)
 
 Now [choose a voice mode](#voice) and select **Hermes Agent** in your assistant profile.
 
@@ -132,7 +134,7 @@ The screenshot uses OpenAI as an example. You can choose other compatible speech
 <a id="live"></a>
 ### GPT-Live with a ChatGPT subscription
 
-This mode requires a YaJarvis build with `live_delegate_plugin`. See [PR #448](https://github.com/newfpv/YaJarvis/pull/448) and the [development branch](https://github.com/Zhankin/YaJarvis/tree/feat/gpt-live-plugin). Installing the plugin ZIP alone on stock 0.11.8 does not add this menu.
+[PR #448](https://github.com/newfpv/YaJarvis/pull/448) added `live_delegate_plugin` to YaJarvis 0.11.9. Installing the plugin ZIP alone on stock 0.11.8 does not add this menu. Automatic waiting also requires the core and ChatGPT module changes in [PR #471](https://github.com/newfpv/YaJarvis/pull/471) and version 0.4.0 or later of both the plugin and bridge.
 
 1. Sign in through **Настройки → Голос и ИИ → Подписка ChatGPT**.
 2. In the assistant’s **Модель** tab, select **GPT-Live по подписке**, then **Голосовой звонок → GPT-Live**.
@@ -220,8 +222,12 @@ Code pairing takes precedence over manual fields, even on failure. Remove any su
 
 ## Runtime behavior and troubleshooting
 
+**Upgrading from 0.3.0.** Download both archives. For wizard installations, remove the previous service and unpair both ends first. Install the updated plugin and run setup from the new bridge directory. For VPS deployments, regenerate the plugin for your domain. For manual installations, start the new bridge with the existing `bridge.json`.
+
 - Questions are limited to 4096 UTF-8 bytes and spoken replies to 1200 characters. The bridge admits up to 36 requests per minute, including connection checks. The panel’s **Начать новый разговор** button resets the conversation.
-- “Check answer”, “Проверь ответ” or “Готово?” retrieves the last result if the utterance reaches the plugin. The bridge waits up to ten seconds, then reports a pending turn. No automatic late announcement, queue or retry. Speaking the original question again generates a new request ID. After a timeout or disconnect, verify the outcome in the target service before repeating an action.
+- With `live_poll` support, GPT-Live can wait up to about three minutes in the same conversation. Each check waits up to 7.5 seconds and returns early when Hermes finishes. On older builds or the custom pipeline, say “Check answer”, “Проверь ответ” or “Готово?” if the plugin reports a pending reply. There is no automatic announcement once the conversation ends.
+- If GPT-Live splits “When does the festival start?” and “Which day?” into separate requests, the bridge can retrieve the first answer without sending the question again. It recognizes short date, time and location fragments in English and Russian. Unrelated requests are not queued.
+- Hermes can take up to five minutes. After a timeout or disconnect, verify the outcome in the target service before repeating an action.
 - “New conversation” or “Новый разговор” starts a fresh chat. The next turn after three idle minutes does the same. Reset discards the bridge's last reply, including a late reply still in progress. It cannot cancel upstream work or delete Hermes records.
 - In manual API mode, an authentication failure usually indicates a wrong key, gateway URL or profile. For a scope failure, first reduce permissions in Hermes. Only allow individual read-only tools you explicitly trust in `allowed_tools` in the bridge file. Restart after changes.
 - For a VPS, check that the plugin, wizard and proxy use the same public domain and port. Verify certificate trust, `Host`, `X-Forwarded-Proto` and the loopback port.

@@ -8,7 +8,7 @@ import time
 from collections import deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from .session import Conversation
+from .session import ID, Conversation
 from .upstream import UpstreamError
 
 
@@ -88,6 +88,11 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError
             data = json.loads(raw.decode() or "{}", object_pairs_hook=unique_keys)
             fields = {"text", "request_id"} if self.path == "/v1/turn" else set()
+            if self.path == "/v1/result" and data:
+                fields = {"request_id"}
+                if (type(data) is not dict or not isinstance(data.get("request_id"), str)
+                        or not ID.fullmatch(data["request_id"])):
+                    raise ValueError
             if type(data) is not dict or set(data) != fields:
                 raise ValueError
         except (ValueError, RecursionError, OSError):
@@ -97,7 +102,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/v1/turn":
             return self._send(*session.turn(data["text"], data["request_id"]))
         if self.path == "/v1/result":
-            return self._send(*session.result())
+            return self._send(*session.result(request_id=data.get("request_id")))
         if self.path == "/v1/reset":
             return self._send(*session.reset())
         try:

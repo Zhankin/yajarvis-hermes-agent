@@ -192,21 +192,29 @@ local function spoken_text(value, settings)
   return (text:gsub("%s+", " "))
 end
 
-local function send(settings, route, text)
+local function valid_ticket(id)
+  return type(id) == "string" and #id >= 16 and #id <= 80 and id:match("^[a-zA-Z0-9_%-]+$")
+end
+
+local function send(settings, route, text, live, ticket)
   local body = "{}"
-  if route == "turn" then
+  local id = ticket
+  if ticket ~= nil then
+    body = jarvis.json.encode({request_id = ticket})
+  elseif route == "turn" then
     -- Deliberately project only these two fields. No caller-provided options,
     -- model, tools, prompt, history or station identity enter the JSON body.
-    body = jarvis.json.encode({text = text, request_id = request_id()})
-    if type(body) ~= "string" then return BAD_INPUT end
+    id = request_id()
+    body = jarvis.json.encode({text = text, request_id = id})
   end
+  if type(body) ~= "string" then return BAD_INPUT end
   local ok, res = pcall(jarvis.fetch, settings.bridge_url .. "/v1/" .. route, {
     method = "POST",
     headers = {
       ["Authorization"] = "Bearer " .. settings.station_token,
       ["Content-Type"] = "application/json"
     },
-    timeout_ms = route == "turn" and 16000 or 6000,
+    timeout_ms = (route == "turn" or ticket ~= nil) and 16000 or 6000,
     body = body
   })
   -- Never echo transport errors or decode a non-success response as speech.
@@ -222,17 +230,32 @@ local function send(settings, route, text)
     if res.status ~= 200 or data.status ~= "ok" then return INVALID_REPLY end
     return route == "check" and CONNECTED or RESET
   end
-  if data.status == "pending" then return PENDING end
+  if data.status == "pending" then
+    if res.status ~= 202 then return INVALID_REPLY end
+    -- Older cores expect a string. Older bridges cannot pin a poll to a turn.
+    if not live or data.request_id == nil then return PENDING end
+    -- A follow-up may join an earlier turn. Once polling, never switch IDs.
+    local next_id = data.request_id
+    if not valid_ticket(next_id) or next_id:find(settings.station_token, 1, true)
+        or (ticket and next_id ~= ticket) then return INVALID_REPLY end
+    return {text = PENDING, pending_id = next_id}
+  end
+  if res.status ~= 200 then return INVALID_REPLY end
   if data.status == "empty" then return "Пока нет ответа для этой колонки." end
-  if data.status == "done" then return spoken_text(data.text, settings) end
+  if data.status == "done" then
+    if data.request_id ~= nil and data.request_id ~= id then return INVALID_REPLY end
+    local answer = spoken_text(data.text, settings)
+    if id and answer:find(id, 1, true) then return INVALID_REPLY end
+    return answer
+  end
   return INVALID_REPLY
 end
 
-local function post(route, text)
+local function post(route, text, live, ticket)
   local ok, settings, issue = pcall(connection, jarvis.settings)
   if not ok then return STORAGE_ERROR end
   if issue then return issue end
-  return send(settings, route, text)
+  return send(settings, route, text, live, ticket)
 end
 
 local ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
@@ -353,7 +376,13 @@ local function panel(req)
 end
 
 local function chat(req)
-  local messages = type(req) == "table" and req.messages
+  if type(req) ~= "table" then return BAD_INPUT end
+  local live = req.live_poll == true
+  if req.poll_id ~= nil then
+    if not live or req.messages ~= nil or not valid_ticket(req.poll_id) then return BAD_INPUT end
+    return post("result", nil, live, req.poll_id)
+  end
+  local messages = req.messages
   if type(messages) ~= "table" then return BAD_INPUT end
   for i = #messages, 1, -1 do
     local message = messages[i]
@@ -365,12 +394,12 @@ local function chat(req)
       if not text or text == "" or not utf8.len(text) then return BAD_INPUT end
       local phrase = jarvis.norm(text)
       if phrase == "готово" or phrase == "проверь ответ" or phrase == "check answer" then
-        return post("result")
+        return post("result", nil, live)
       end
       if phrase == "новый разговор" or phrase == "new conversation" then
         return post("reset")
       end
-      return post("turn", text)
+      return post("turn", text, live)
     end
   end
   return BAD_INPUT

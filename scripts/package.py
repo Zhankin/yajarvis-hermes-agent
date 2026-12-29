@@ -162,7 +162,7 @@ def build(root=ROOT, tag=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--tag", help="Require a matching release tag, e.g. v0.3.0")
+    parser.add_argument("--tag", help="Require a matching release tag, e.g. v0.4.0")
     try:
         build(tag=parser.parse_args().tag)
     except (OSError, ValueError) as exc:

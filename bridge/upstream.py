@@ -11,6 +11,8 @@ _ORIGIN = re.compile(r"http://(127\.0\.0\.1|localhost|\[::1\])(?::([0-9]{1,5}))?
 _PROFILE = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")
 _RESERVED = {"hermes", "test", "tmp", "root", "sudo"}
 _MAX_RESPONSE = 2 * 1024 * 1024
+# Voice can stop polling before the worker finishes. A later check can collect the result.
+TURN_TIMEOUT = 300
 _INSTRUCTIONS = (
     "Reply briefly in the user's language. Return only words to be spoken aloud "
     "on a shared speaker, with no Markdown, URLs, or internal details. "
@@ -70,7 +72,7 @@ def _answer(body: dict) -> str:
 class HermesClient:
     """Send one authenticated request per connection. No proxies or redirects."""
 
-    def __init__(self, base_url: str, api_key: str, profile: str, timeout: float = 90):
+    def __init__(self, base_url: str, api_key: str, profile: str, timeout: float = TURN_TIMEOUT):
         origin = _ORIGIN.fullmatch(base_url) if isinstance(base_url, str) else None
         if not origin or not 1 <= int(origin[2] or 80) <= 65535:
             raise UpstreamError("invalid_response")

@@ -279,7 +279,7 @@ def connection(args):
 
 def setup(args, path):
     root = path.parent
-    print("\n  YaJarvis  ×  Hermes  ·  0.3.0\n")
+    print("\n  YaJarvis  ×  Hermes  ·  0.4.0\n")
     if path.exists() or path.is_symlink():
         linked = read_link(path)
         print("Профиль / Profile:", linked.profile, " · ", linked.url)

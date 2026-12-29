@@ -12,7 +12,7 @@ import tempfile
 import threading
 from typing import Optional
 
-from .upstream import _PROFILE, _RESERVED, _token, UpstreamError
+from .upstream import _PROFILE, _RESERVED, _token, TURN_TIMEOUT, UpstreamError
 
 
 # Use the same console entry as 'hermes', even in source-only installations.
@@ -153,7 +153,7 @@ class AgentClient:
                 result = subprocess.run(
                     command, cwd=tmp, env=self._environment(),
                     input=prompt.encode("utf-8") if prompt else b"", stdout=subprocess.PIPE,
-                    stderr=subprocess.DEVNULL, timeout=120 if prompt else 5,
+                    stderr=subprocess.DEVNULL, timeout=TURN_TIMEOUT if prompt else 5,
                     creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             if result.returncode:
                 # Exit 3 means the CLI detached for human input. Do not approve,

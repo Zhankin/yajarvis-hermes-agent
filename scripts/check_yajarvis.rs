@@ -44,14 +44,18 @@ mod station_live_lua_fixture {
         assert_eq!(ask(&brain, "Новый разговор").await, "Начинаем новый разговор.");
         assert_eq!(ask(&brain, "Готово?").await, "Пока нет ответа для этой колонки.");
         assert_eq!(ask(&brain, "Напомни цвет.").await, "Цвет не задан.");
-        let mut delayed = ask(&brain, "Подумай.").await;
-        assert!(delayed.contains("готовится"));
-        for _ in 0..20 {
-            tokio::time::sleep(std::time::Duration::from_millis(150)).await;
-            delayed = ask(&brain, "Проверь ответ.").await;
-            if !delayed.contains("готовится") { break }
-        }
-        assert_eq!(delayed, "Вот и ответ.");
+        // Two delegations from one question. Only the newer call may speak,
+        // and it must retrieve the first result without replaying the command.
+        let (first, second) = tokio::join!(
+            ask(&brain, "Когда начинается фестиваль?"),
+            async {
+                tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+                ask(&brain, "С какого").await
+            },
+        );
+        assert!(first.is_empty());
+        assert_eq!(second, "Вот и ответ.");
+        assert_eq!(ask(&brain, "Проверь ответ.").await, second);
         assert!(ask(&brain, "Проверь права.").await.contains("набор инструментов"));
         configure(&json!({"station_token": "x".repeat(40)}));
         assert!(ask(&brain, "Ещё проверка.").await.contains("токен"));

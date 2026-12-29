@@ -12,7 +12,7 @@ python3 -m venv .venv
 python -m pip install --only-binary=:all: lupa==2.6
 lua5.4 tests/test_lua.lua
 python -m unittest discover -s tests -v
-python scripts/package.py --tag v0.3.0
+python scripts/package.py --tag v0.4.0
 (cd dist && shasum -a 256 -c SHA256SUMS)
 ```
 
@@ -42,13 +42,13 @@ python3 -B -m unittest discover -s tests -p test_agent.py -v
 
 ## Optional native plugin test
 
-In a disposable Linux VM with a private IPv4 address, iproute2, Rust, CMake and a trusted patched checkout, build the panel and run the core tests to populate Cargo’s cache. From the plugin root run the following command.
+Use a YaJarvis checkout with [GPT-Live plugin polling](https://github.com/newfpv/YaJarvis/pull/471). In a disposable Linux VM with a private IPv4 address, iproute2, Rust and CMake, build the panel and run the core tests to populate Cargo’s cache. From the plugin root run the following command.
 
 ```sh
 python3 -I -S -B scripts/check_yajarvis.py /absolute/path/to/YaJarvis
 ```
 
-The script stages a temporary copy of the Rust sources and panel. It tests the native YaJarvis plugin host, Lua, HTTP bridge and a simulated upstream API. The speaker is simulated on the same VM. Use a guest isolated from untrusted networks. The companion `check_hermes.sh` test separately covers the real Hermes API handler and the bridge. Neither test uses a subscription or a microphone.
+The script stages a temporary copy of the Rust sources and panel. It tests the native YaJarvis plugin host, Lua, HTTP bridge and a simulated upstream API. The speaker is simulated on the same VM. Use a guest isolated from untrusted networks. The companion `check_hermes.sh` test separately covers the real Hermes API handler and the bridge. Neither test uses a subscription or a microphone. It sends two overlapping fragments of one question, checks that only the latest delegation receives the answer and verifies a single upstream request for the pair.
 
 ## Design constraints
 
@@ -72,9 +72,13 @@ All requests are JSON POSTs with Content-Length and the station bearer token. Ex
 | Route | Body | Successful result |
 | --- | --- | --- |
 | `/v1/check` | `{}` | `{"status":"ok"}` on a working link. Only the manual API backend probes upstream on this route |
-| `/v1/turn` | `{"text":"What is a comet?","request_id":"demo-request-0001"}` | `{"status":"done","text":"…"}` or HTTP 202 with `{"status":"pending"}` |
-| `/v1/result` | `{}` | Latest done or pending result, or `{"status":"empty"}` |
+| `/v1/turn` | `{"text":"What is a comet?","request_id":"demo-request-0001"}` | `{"status":"done","text":"…"}` or HTTP 202 with `{"status":"pending","request_id":"demo-request-0001"}` |
+| `/v1/result` | `{}` or `{"request_id":"demo-request-0001"}` | Immediate snapshot with `{}`. With an ID, wait up to 7.5 seconds for that request only. A stale or unknown ID returns `{"status":"empty"}` |
 | `/v1/reset` | `{}` | `{"status":"ok"}`, discarding any late result |
+
+If YaJarvis sends `live_poll: true`, the plugin maps a pending bridge response to `{text, pending_id}`. The ID comes from the bridge because fragments can share the original turn. Subsequent `{live_poll: true, poll_id}` calls only query `/v1/result`. They never resubmit the question. A core without polling support or a bridge without IDs gets a spoken fallback. For a compatible core the limit is 24 calls including the first one, about three minutes. The upstream timeout is separate and can reach five minutes.
+
+The bridge reuses an uncollected result for identical text. Short matching date, time and place fragments can join a running turn or one that finished within 2.5 seconds of the last pending response, provided the reply has not been returned. Status questions retrieve the latest result.
 
 The text limit is 4096 UTF-8 bytes. Request IDs use 16–80 ASCII letters, digits, underscores or hyphens. A duplicate ID for the current request with identical text reuses its result. The bridge remembers up to 256 recent IDs in process. Other concurrent turns and conflicting IDs get HTTP 409. There is no cross-restart exactly-once guarantee. An upstream timeout leaves the operation's final outcome unknown.
 
@@ -89,5 +93,5 @@ The manual API backend uses `GET /v1/toolsets` before each turn and `POST /v1/re
 1. Verify pairing, a follow-up, a delayed answer and reset on a real speaker. In manual API mode, check that a disallowed advertised tool blocks a turn. Separately test CLI approvals and an HTTPS proxy on an isolated VPS. Record untested platforms, including Windows until verified. Inspect both release archives.
 2. Review the [YaJarvis plugin requirements](https://github.com/newfpv/YaJarvis/blob/main/docs/PLUGIN-AGENT.md). For catalog discovery use a standalone public repository named `yajarvis-hermes-agent` with the topics `yajarvis-plugin` and `yajarvis-assistant`. Forks and archived repositories are excluded from discovery.
 3. Update `plugin.json` and the changelog. Build from a clean checkout with `python3 scripts/package.py --tag vX.Y.Z` using the actual version. The tag and manifest must match. The two archives are reproducible and the package script writes SHA-256 checksums.
-4. Review CI and the release workflow before pushing a version tag. **Pushing a matching version tag triggers public release creation in a public repository.** The release job has write access, verifies the tag and checksums, then publishes the two archives and `SHA256SUMS`. Untagged pushes and pull requests run checks with read-only repository permissions.
+4. Review CI and the release workflow before pushing a version tag. **Pushing a matching version tag triggers public release creation in a public repository.** The release job has write access, verifies the tag and checksums, then publishes the two archives and `SHA256SUMS`. Untagged pushes and pull requests run checks with read-only repository permissions. If the release is already published by the maintainer, the workflow verifies all three assets byte for byte against the build and never overwrites them.
 5. Confirm GitHub shows an ordinary release, the tagged manifest at the root and the exact asset `jarvis-plugin.zip`. Include `hermes-bridge.zip` for computer setup. Verify download and discovery in the catalog. The source ZIP generated by GitHub is unsuitable for direct speaker installation.

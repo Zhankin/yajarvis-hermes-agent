@@ -8,7 +8,7 @@ import tempfile
 import threading
 from typing import Optional
 
-from .upstream import _INSTRUCTIONS, _PROFILE, _RESERVED, _token, UpstreamError
+from .upstream import _INSTRUCTIONS, _PROFILE, _RESERVED, _token, TURN_TIMEOUT, UpstreamError
 
 
 class LocalClient:
@@ -28,7 +28,7 @@ class LocalClient:
 
     def _run(self, turn=None):
         data = {"home": str(self._home), "profile": self._profile, "source": self._source,
-                "instructions": _INSTRUCTIONS, "turn": turn}
+                "instructions": _INSTRUCTIONS, "turn": turn, "timeout": TURN_TIMEOUT - 15}
         command = [str(self._python), "-I", "-S", "-B", str(Path(__file__).with_name("worker.py").absolute())]
         try:
             with tempfile.TemporaryDirectory(prefix="hermes-voice-") as tmp:
@@ -38,7 +38,7 @@ class LocalClient:
                            HERMES_INSTALL_STATE_DIR=tmp, HERMES_DISABLE_LAZY_INSTALLS="1")
                 process = subprocess.run(
                     command, input=json.dumps(data).encode("ascii"), stdout=subprocess.PIPE,
-                    stderr=subprocess.DEVNULL, cwd=tmp, env=env, timeout=85 if turn else 25,
+                    stderr=subprocess.DEVNULL, cwd=tmp, env=env, timeout=TURN_TIMEOUT if turn else 25,
                     creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             if process.returncode or len(process.stdout) > 1024 * 1024:
                 raise UpstreamError("unavailable")

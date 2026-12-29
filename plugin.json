@@ -1,7 +1,7 @@
 {
   "id": "hermes-agent",
   "name": "Hermes Agent",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Нажмите «Подключить по коду». Плагин передаёт мосту текст последней реплики. Доступ к памяти и инструментам выбранного профиля зависит от установки и правил безопасности. Ответы слышны всем рядом.",
   "author": "Zhankin",
   "homepage": "https://github.com/Zhankin/yajarvis-hermes-agent",

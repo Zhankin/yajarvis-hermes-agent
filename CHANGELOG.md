@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0 — 2026-12-29
+
+- GPT-Live can wait up to about three minutes for a slow Hermes response with a [compatible YaJarvis build](https://github.com/newfpv/YaJarvis/pull/471). Older builds retain the “Check answer” command.
+- The plugin polls the original request by ID. Reset discards stale results. Short follow-ups about the same date, time or place can retrieve a pending answer without another model call.
+- Extended the upstream time budget to allow longer tasks. Check the target service before repeating an action after a disconnect.
+- Added coverage for concurrent speech fragments, cancellation, older peers and automatic retrieval through the native YaJarvis Lua host.
+
 ## 0.3.0 — 2026-12-29 · first public release
 
 - Added an opt-in `agent` mode using the selected Hermes CLI profile's tools and approvals. The agent may act on files, commands and connected services, and retain memory and session logs. Existing wizard pairings keep text-only `chat` mode.
