@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: ['**']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Lua
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y lua5.4 python3-venv openssl
+      - run: lua5.4 tests/test_lua.lua
+      - name: Install test-only Lua bindings
+        run: |
+          python3 -m venv "$RUNNER_TEMP/voice-test"
+          "$RUNNER_TEMP/voice-test/bin/python" -m pip install --only-binary=:all: lupa==2.6
+      - name: Run Python and Lua integration tests
+        run: |
+          "$RUNNER_TEMP/voice-test/bin/python" -c "import lupa.lua54"
+          "$RUNNER_TEMP/voice-test/bin/python" -m unittest discover -s tests
+      - run: python3 scripts/package.py
+      - run: sha256sum --check SHA256SUMS
+        working-directory: dist
+
+  launcher:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - if: runner.os == 'Windows'
+        run: |
+          .\Setup.cmd setup --help
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -B -m unittest discover -s tests -p test_pairing.py
+      - if: runner.os != 'Windows'
+        run: |
+          sh setup.sh setup --help
+          python3 -B -m unittest discover -s tests -p test_pairing.py

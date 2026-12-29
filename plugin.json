@@ -1,0 +1,40 @@
+{
+  "id": "hermes-agent",
+  "name": "Hermes Agent",
+  "version": "0.3.0",
+  "description": "Нажмите «Подключить по коду». Плагин передаёт мосту текст последней реплики. Доступ к памяти и инструментам выбранного профиля зависит от установки и правил безопасности. Ответы слышны всем рядом.",
+  "author": "Zhankin",
+  "homepage": "https://github.com/Zhankin/yajarvis-hermes-agent",
+  "kind": "lua",
+  "main": "main.lua",
+  "api": 1,
+  "min_core": "0.11.8",
+  "category": "assistant",
+  "icon": "voice",
+  "provides": ["llm"],
+  "permissions": ["network", "storage"],
+  "network_allow": ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"],
+  "reboot_on_update": false,
+  "settings": [
+    {
+      "key": "bridge_url",
+      "label": "Адрес моста вручную",
+      "type": "text",
+      "required": false,
+      "hint": "Если нет кода, укажите адрес и порт без пути, например http://192.168.20.5:8787. HTTP подходит только для доверенной сети. Привязка по коду имеет приоритет."
+    },
+    {
+      "key": "station_token",
+      "label": "Токен колонки вручную",
+      "type": "password",
+      "required": false,
+      "hint": "Отдельный токен этой колонки от 32 до 128 символов. При смене адреса укажите новый токен. Не вводите ключ сервера Hermes или код подключения."
+    }
+  ],
+  "actions": [
+    {"id": "pair", "label": "Подключить по коду"},
+    {"id": "check", "label": "Проверить связь"},
+    {"id": "reset", "label": "Начать новый разговор"},
+    {"id": "unpair", "label": "Отвязать компьютер"}
+  ]
+}
