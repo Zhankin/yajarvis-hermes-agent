@@ -1,27 +1,60 @@
-# Hermes Agent for YaJarvis
+# Your Hermes Agent on a Yandex Station
 
-[Русский](../README.md) · [Contributing](CONTRIBUTING.md) · [MIT](../LICENSE)
+[Русский](../README.md) · [Home setup](#lan) · [VPS setup](#vps) · [GPT-Live](#live) · [Download v0.3.0](https://github.com/Zhankin/yajarvis-hermes-agent/releases/tag/v0.3.0)
 
-**Version 0.3.0.** Connect one speaker to an existing Hermes profile on a [home computer](#lan) or [VPS](#vps). YaJarvis handles speech recognition and synthesis in its custom pipeline. The plugin forwards the latest user text and a request ID. Subscription GPT-Live delegation requires the separate core patch described below. The plugin’s panel labels are in Russian.
+**[YaJarvis](https://github.com/newfpv/YaJarvis) turns your speaker into a voice interface for the Hermes Agent already running on your computer or VPS.** Choose the Hermes profile you use every day and enter a one-time code on the speaker. Your model, memory and connected services stay with that profile.
 
-[Speaker plugin](https://github.com/Zhankin/yajarvis-hermes-agent/releases/download/v0.3.0/jarvis-plugin.zip) · [Computer or VPS bridge](https://github.com/Zhankin/yajarvis-hermes-agent/releases/download/v0.3.0/hermes-bridge.zip) · [SHA256SUMS](https://github.com/Zhankin/yajarvis-hermes-agent/releases/download/v0.3.0/SHA256SUMS) · [All releases](https://github.com/Zhankin/yajarvis-hermes-agent/releases)
+Imagine you picked a hotel with Hermes over Telegram yesterday. Today you can ask about it from the kitchen.
+
+> **You** — “Jarvis, which hotel did we pick?”<br>
+> **Hermes** — “You picked the Lighthouse Hotel.”<br>
+> **You** — “What time is check-in? Can you check the booking email?”
+
+In `agent` mode, Hermes can recall the hotel from memory or search previous conversations if the profile has access to that history and the search tool. Checking the booking also requires access to email. You decide which capabilities to make available on a shared speaker.
+
+**GPT-Live handles voice. Hermes answers the question.** The screenshots show the desktop and mobile views of the Russian YaJarvis panel. This option requires a build with [PR #448](https://github.com/newfpv/YaJarvis/pull/448). On stock YaJarvis 0.11.8, use the [custom pipeline](#pipeline).
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Zhankin/yajarvis-hermes-agent/v0.3.0/docs/screenshots/live-menu.png" width="78%" alt="Desktop YaJarvis panel with Hermes Agent selected for GPT-Live questions">
+  <img src="https://raw.githubusercontent.com/Zhankin/yajarvis-hermes-agent/v0.3.0/docs/screenshots/mobile-menu.png" width="19%" alt="Mobile picker showing Hermes Agent and the built-in ChatGPT model">
+</p>
+
+## How it works
+
+Install the **plugin** on the speaker and run the **bridge** alongside Hermes Desktop or CLI. Each pairing connects one speaker to one profile. The plugin sends the question text and a request ID to the bridge. Hermes prepares a reply and the speaker reads it aloud.
+
+**The profile shares memory across conversations. Voice has its own short history.** The bridge does not resume your last Telegram chat or copy your entire chat history to the speaker. It supplies up to four recent voice exchanges for follow-ups. Three minutes of inactivity or “New conversation” clears that context. The profile's memory stays intact.
 
 ## Choose what the speaker can do
 
-Select a mode in the wizard or pass it on the first setup command.
+Choose an access mode during pairing. It works independently of the voice provider you select in YaJarvis.
 
 | Mode | Access |
 | --- | --- |
-| `--mode chat` | The profile’s text model gets up to four prior exchanges and enabled excerpts of `memories/MEMORY.md` and `memories/USER.md`. No agent tools or memory writes. Existing 0.2.0 pairings keep this mode. |
-| `--mode agent` | Hermes CLI uses the selected profile’s tools and approval policy. It may read or change files, run commands, send messages, write memories and retain sessions and logs. Setup requires explicit confirmation. |
+| **Chat only** · `--mode chat` | The profile’s model can use enabled excerpts of `memories/MEMORY.md` and `memories/USER.md`. Chat history search, tools and memory writes are disabled. Existing 0.2.0 pairings keep this mode. |
+| **Full agent** · `--mode agent` | Hermes CLI uses the selected profile’s tools and approval policy. It may read or change files, run commands, send messages, update memory and retain sessions and logs. Setup requires explicit confirmation. |
 
-**Voice does not verify identity.** Anyone nearby can issue commands and hear replies. Start with `chat` for a shared room. Before enabling `agent`, review connected services, tools, approval rules and the operating system account’s access. The bridge adds no separate approval step for individual actions. Consider a [dedicated profile](https://hermesagent.com/docs/user-guide/multi-profile-gateways) with just the shared data and permissions you intend. The bridge’s `allowed_tools` setting applies only to the [manual API setup](#manual).
+**Anyone nearby can issue commands and hear replies.** Voice does not verify identity. For a shared room, start with `chat` or choose a [dedicated profile](https://hermesagent.com/docs/user-guide/multi-profile-gateways) limited to shared information. Review connected services, OS permissions and approval rules before enabling `agent`.
 
-Agent mode starts a separate CLI query for each turn and supplies up to four prior exchanges. The bridge cannot grant interactive CLI approvals. If a tool needs one, check the action in Hermes.
+<details>
+<summary>How the bridge handles profiles, files and approvals</summary>
+
+Agent mode starts a separate CLI query for each turn. The bridge adds no extra approval step and cannot grant interactive CLI approvals. If a tool needs one, check the outcome in Hermes. The bridge’s `allowed_tools` setting applies only to the [manual API setup](#manual).
+
+For relative paths, the CLI uses a persistent `voice-workspace` directory inside the profile. Files survive unpairing. Tools may access other paths with the OS account's permissions.
 
 In both modes the provider sees the prompt and may charge for requests. Hermes may use the installation’s shared login from `auth.json`. The speaker receives its own bridge token. YaJarvis can also handle station commands separately.
 
-For `agent`, the CLI receives a persistent `voice-workspace` directory inside the profile for relative file operations. Files survive unpairing. Tools may access other paths with the OS account's permissions.
+</details>
+
+## Downloads
+
+| Where Hermes runs | Files for [v0.3.0](https://github.com/Zhankin/yajarvis-hermes-agent/releases/tag/v0.3.0) |
+| --- | --- |
+| [Home network](#lan) | [Speaker plugin](https://github.com/Zhankin/yajarvis-hermes-agent/releases/download/v0.3.0/jarvis-plugin.zip) and [computer bridge](https://github.com/Zhankin/yajarvis-hermes-agent/releases/download/v0.3.0/hermes-bridge.zip) |
+| [VPS over HTTPS](#vps) | [VPS bridge](https://github.com/Zhankin/yajarvis-hermes-agent/releases/download/v0.3.0/hermes-bridge.zip). Run `prepare-vps` to build a plugin for your domain. |
+
+[SHA256SUMS](https://github.com/Zhankin/yajarvis-hermes-agent/releases/download/v0.3.0/SHA256SUMS) · [All releases](https://github.com/Zhankin/yajarvis-hermes-agent/releases) · [Contributing](CONTRIBUTING.md) · [MIT](../LICENSE)
 
 <a id="lan"></a>
 ## Home LAN with Hermes Desktop or CLI
@@ -34,18 +67,26 @@ Start with a [compatible speaker](https://docs.neewfpv.com/yajarvis/models/) run
 2. In the [YaJarvis catalog](https://docs.neewfpv.com/yajarvis/plugins/), choose **Настройки → Каталог → Плагин из файла → Выбрать .zip**. Upload `jarvis-plugin.zip` intact. Review private network and plugin storage permissions and enable **Hermes Agent**. Leave the manual fields empty.
 3. Extract `hermes-bridge.zip` on the computer. Start the wizard from the extracted directory.
 
-| Hermes installation | Start the wizard |
-| --- | --- |
-| macOS | Open `Setup.command` or run `sh setup.sh` in Terminal |
-| Linux | Run `sh setup.sh` in an interactive terminal. For SSH use `ssh -t` |
-| Native Windows | Open `Setup.cmd` or run `.\Setup.cmd` in PowerShell |
-| Windows with Hermes in WSL | Run `sh setup.sh --foreground` inside WSL. The speaker must reach the selected WSL address directly. Default NAT can prevent this |
+   | Hermes installation | Start the wizard |
+   | --- | --- |
+   | macOS | Open `Setup.command` or run `sh setup.sh` in Terminal |
+   | Linux | Run `sh setup.sh` in an interactive terminal. For SSH use `ssh -t` |
+   | Native Windows | Open `Setup.cmd` or run `.\Setup.cmd` in PowerShell |
+   | Windows with Hermes in WSL | Run `sh setup.sh --foreground` inside WSL. The speaker must reach the selected WSL address directly. Default NAT can prevent this |
 
 4. Select the profile, access mode, **Home LAN** and the **computer’s** private IPv4 address reachable from the speaker. To specify a mode up front, use `sh setup.sh setup --mode chat` or `sh setup.sh setup --mode agent`. Review the HTTP warning and confirm. The wizard shows a 12-character code and the chosen TCP port in 8787–8818.
 5. Choose **Hermes Agent → Подключить по коду** (pair by code) and enter the code privately. Spaces and hyphens are optional. It expires after three minutes or five wrong attempts. Wait for the computer to report that the bridge is running, then press **Проверить связь** (check connection). This checks the speaker-to-bridge connection. Test model access with a harmless question.
-6. Connect the STT and TTS providers under [Настройки → Голос и ИИ](https://docs.neewfpv.com/yajarvis/ai/). Close settings and choose a profile under **Ассистенты**. Open **Модель → Голосовой режим → Свой пайплайн**, select STT and TTS, choose **Hermes Agent** under **2. Текстовая модель (LLM)** and save. Try “Suggest two names for a cat” followed by “Which is shorter?”
 
-The wizard looks for a local Hermes installation and reads profiles under `HERMES_HOME`. The default is `~/.hermes` on Linux/macOS and `%LOCALAPPDATA%\hermes` on Windows, with the optional `HERMES_DATA_DIR_SUFFIX` suffix. You can also run `python3 -IB launch.py setup`. **Windows and WSL have not been validated for 0.3.0.**
+![The Hermes Agent plugin page with the 12-character pairing field under the action buttons](https://raw.githubusercontent.com/Zhankin/yajarvis-hermes-agent/v0.3.0/docs/screenshots/hermes-pairing.png)
+
+Now [choose a voice mode](#voice) and select **Hermes Agent** in your assistant profile.
+
+<details>
+<summary>Where the wizard looks for Hermes profiles</summary>
+
+The wizard looks for a local Hermes installation and reads profiles under `HERMES_HOME`. The default is `~/.hermes` on Linux/macOS and `%LOCALAPPDATA%\hermes` on Windows, with the optional `HERMES_DATA_DIR_SUFFIX` suffix. You can also run `python3 -IB launch.py setup`. The launcher help and pairing tests passed on Windows. Full setup with a physical speaker on Windows and WSL remains unverified.
+
+</details>
 
 <a id="vps"></a>
 ## Hermes on a VPS over HTTPS
@@ -68,9 +109,44 @@ Use a dedicated DNS name pointing to the VPS, a working Hermes profile, the full
    sh setup.sh setup --mode agent --public-url https://voice.example.org
    ```
 
-5. Review the profile and confirm access. In **Hermes VPS → Подключить по коду**, verify the displayed domain and enter the terminal code within three minutes. Wait for the bridge to start before pressing **Проверить связь**. Select **Hermes VPS** as the LLM in the voice pipeline. Try a harmless question and follow-up.
+5. Review the profile and confirm access. In **Hermes VPS → Подключить по коду**, verify the displayed domain and enter the terminal code within three minutes. Wait for the bridge to start before pressing **Проверить связь**. [Choose a voice mode](#voice) and select **Hermes VPS** in your assistant profile.
 
 For a custom external port use the same URL, e.g. `https://voice.example.org:8443`, in both commands. Changing the public domain or port requires a new ZIP and pairing. If the old file exists, pass a fresh `--plugin-out` path to both commands.
+
+<a id="voice"></a>
+## Choose a voice
+
+Open **Ассистенты → your assistant → Модель**. This page controls speech recognition and playback. The bridge wizard on your computer or VPS selects the Hermes profile.
+
+<a id="pipeline"></a>
+### Custom pipeline on YaJarvis 0.11.8
+
+1. Connect speech recognition and text-to-speech providers under [Настройки → Голос и ИИ](https://docs.neewfpv.com/yajarvis/ai/). Return to the assistant’s **Модель** tab.
+2. Set **Голосовой режим** to **Свой пайплайн**. Select providers for **1. Распознавание речи (STT)** and **3. Озвучка (TTS)**.
+3. Under **2. Текстовая модель (LLM)**, choose **Hermes Agent** for the home network or **Hermes VPS** for the server. Leave the optional model field empty. Your Hermes profile selects the model. Save your changes.
+
+![YaJarvis custom pipeline with Hermes Agent between speech recognition and text-to-speech](https://raw.githubusercontent.com/Zhankin/yajarvis-hermes-agent/main/docs/screenshots/custom-pipeline.png)
+
+The screenshot uses OpenAI as an example. You can choose other compatible speech providers. The gray text in the empty model field is a placeholder.
+
+<a id="live"></a>
+### GPT-Live with a ChatGPT subscription
+
+This mode requires a YaJarvis build with `live_delegate_plugin`. See [PR #448](https://github.com/newfpv/YaJarvis/pull/448) and the [development branch](https://github.com/Zhankin/YaJarvis/tree/feat/gpt-live-plugin). Installing the plugin ZIP alone on stock 0.11.8 does not add this menu.
+
+1. Sign in through **Настройки → Голос и ИИ → Подписка ChatGPT**.
+2. In the assistant’s **Модель** tab, select **GPT-Live по подписке**, then **Голосовой звонок → GPT-Live**.
+3. Under **Кому GPT-Live передаёт вопросы**, select **Hermes Agent** or **Hermes VPS**. Save the profile and start a new call.
+
+YaJarvis streams audio to ChatGPT over WebRTC. GPT-Live is instructed to delegate substantive questions to Hermes. It decides when to delegate and may rephrase the request. The plugin forwards the task text through the bridge to Hermes. GPT-Live speaks the reply in the same call. The subscription covers the voice service. Your Hermes profile determines the model and any separate usage charges.
+
+A disabled plugin produces an unavailable response. To revert, choose **Штатная модель ChatGPT** and start a new call. ChatGPT Dot and OpenAI API voice mode have separate settings.
+
+### Check profile memory
+
+Save a fictional hotel name in a test profile’s memory. Ask “Which hotel did we pick?” and then “Can you spell the name?” The first reply checks profile memory and the second checks the context of the current conversation. You can run this check in `chat` mode with memory reading enabled.
+
+Screenshots show a local panel with a demo profile. A live subscription call on physical hardware has not been verified with this plugin version.
 
 ## Startup, troubleshooting and removal
 
@@ -140,13 +216,7 @@ Without `--config`, `check` and `serve` look for `wizard.json` before `bridge.js
 
 ### Connect manually
 
-Code pairing takes precedence over manual fields, even on failure. Remove any such pairing on both sides first. In **Hermes Agent**, enter **Адрес моста вручную** (bridge URL) and **Токен колонки вручную** (station token) from `init`. Keep the Hermes key on the computer. Supply a fresh station token when changing the URL. Save, press **Проверить связь** and select the voice pipeline in step 6 above. To disconnect, stop `serve` and disable the plugin. The `remove` command only handles wizard pairings.
-
-## Subscription GPT-Live with a patched YaJarvis core
-
-Stock 0.11.8 lacks `live_delegate_plugin`. Installing a Lua ZIP alone does not add it. In a build with the [companion core patch](https://github.com/Zhankin/YaJarvis/commit/898c1d3f99a6813dc85eaf7518896dd0de4b65f3), connect your ChatGPT subscription using the built-in account flow. Open **Ассистенты → your profile → Модель** and choose **GPT-Live по подписке → Голосовой звонок → GPT-Live**. Select **Hermes Agent** for LAN or **Hermes VPS** for the server under **Кому GPT-Live передаёт вопросы**, save and start a new call. To revert, choose **Штатная модель ChatGPT**.
-
-YaJarvis streams audio to ChatGPT via WebRTC. GPT-Live is instructed to delegate all substantive questions, but decides when to delegate and can rephrase speech. Each accepted delegation passes its task text to the plugin, without the speaker journal or tool schemas. The bridge asks the selected Hermes profile. The answer returns to the current call via the `speakable` channel. The subscription handles voice and the Hermes provider handles the backend separately. A missing plugin yields an unavailable response without retrying with the built-in text model. Local station commands, greetings and interruptions may bypass the plugin. Dot and the OpenAI API voice mode have separate handling.
+Code pairing takes precedence over manual fields, even on failure. Remove any such pairing on both sides first. In **Hermes Agent**, enter **Адрес моста вручную** (bridge URL) and **Токен колонки вручную** (station token) from `init`. Keep the Hermes key on the computer. Supply a fresh station token when changing the URL. Save, press **Проверить связь** and [choose a voice mode](#voice). To disconnect, stop `serve` and disable the plugin. The `remove` command only handles wizard pairings.
 
 ## Runtime behavior and troubleshooting
 
