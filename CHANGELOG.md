@@ -19,5 +19,5 @@
 - Added a YaJarvis Lua LLM provider for Hermes Agent with a per-speaker conversation, spoken follow-ups, a delayed answer check and a reset command.
 - Documented the optional YaJarvis core patch for ChatGPT subscription delegation and included native integration checks.
 - Added a standard-library Python bridge with a loopback Hermes client, separate credentials, peer filtering and checks for unexpected advertised tools.
-- Added Russian and English setup guides, local integration tests, reproducible ZIP builds and an optional tag-based GitHub release workflow template.
+- Added Russian and English setup guides, local integration tests, reproducible ZIP builds and a tag-based GitHub release workflow.
 - Verified local test fixtures and the Hermes 1.1.1 adapter. Physical speaker and live model testing remain open.
