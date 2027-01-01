@@ -201,6 +201,22 @@ class DialogueTests(unittest.TestCase):
         self.assertEqual(self.dialog.result(request_id=ONE)[1]["status"], "done")
         self.assertEqual(len(self.model.queries), 1)
 
+    def test_russian_status_questions_keep_the_pending_and_completed_answer(self):
+        self.delayed("Когда открывается выставка?")
+        for text, req in (("Ответ уже готов?", TWO), ("Есть ли ответ?", THREE)):
+            with self.subTest(text=text):
+                self.assertEqual(self.dialog.turn(text, req),
+                                 (202, {"status": "pending", "request_id": ONE}))
+        for text in ("Есть ли ответ от организатора?", "Ответ уже готов к отправке?"):
+            with self.subTest(text=text):
+                self.assertEqual(self.dialog.turn(text, "q" * 16), (409, {"error": "busy"}))
+        self.finish()
+        self.model.answer = "Другой ответ."
+        self.dialog.wait = 1
+        self.assertEqual(self.dialog.turn("Есть ли уже ответ?", "r" * 16),
+                         (200, {"status": "done", "text": "Встреча в пятницу."}))
+        self.assertEqual(len(self.model.queries), 1)
+
     def test_poll_survives_long_task_and_expires_after_completion(self):
         self.delayed("Check the order")
         # Simulate exhausting the voice budget. The worker continues running.
